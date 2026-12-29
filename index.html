@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>A wish for Mubashra</title>
+<link href="https://fonts.googleapis.com/css2?family=Lobster+Two:ital,wght@1,700&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:linear-gradient(#171445,#3b2370 60%,#7a3b7e) fixed;color:#fff6e9;font-family:Nunito,system-ui,sans-serif;text-align:center;overflow-x:hidden;min-height:100vh}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+section{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px}
+h1,h2{font:italic 700 clamp(2.4rem,10vw,4.5rem)/1.1 "Lobster Two",cursive}
+p{font-size:1.1rem;max-width:32ch;line-height:1.6}
+button{font:800 1.05rem Nunito,sans-serif;background:#ffc857;color:#2a1650;border:0;border-radius:40px;padding:14px 30px;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.cake{position:relative;width:240px;height:190px;margin-top:20px}
+.tier{position:absolute;left:0;right:0;bottom:0;height:80px;border-radius:14px;background:#ff8fab;border-top:18px solid #fff6e9}
+.tier.top{left:35px;right:35px;bottom:80px;height:60px;background:#ffc857}
+.candles{position:absolute;bottom:140px;left:50px;right:50px;display:flex;justify-content:space-between}
+.candle{position:relative;width:9px;height:36px;background:repeating-linear-gradient(45deg,#7fe0d0 0 5px,#fff 5px 10px)}
+.candle:after{content:"";position:absolute;bottom:38px;left:-3px;width:15px;height:24px;border-radius:50% 50% 45% 45%;background:radial-gradient(#fff,#ffb000 60%,#ff5e00);box-shadow:0 0 24px 8px #ffb00088;animation:flick .25s infinite alternate;transition:opacity .4s}
+.candle.out:after{opacity:0;animation:none}
+@keyframes flick{to{transform:scale(.85,1.1) rotate(4deg)}}
+#after{display:none}
+.wall{display:flex;flex-wrap:wrap;justify-content:center;gap:28px;max-width:900px}
+figure{width:min(260px,80vw);background:#fff6e9;color:#2a1650;padding:12px 12px 16px;transform:rotate(-3deg);box-shadow:0 14px 30px #0006;cursor:pointer;transition:transform .3s}
+figure:nth-child(even){transform:rotate(3deg)}
+figure.lift{transform:scale(1.08)}
+figure img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
+figcaption{font:italic 700 1.4rem "Lobster Two",cursive;margin-top:10px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<section id="start">
+  <h1>Mubashra is 3! Make a wish</h1>
+  <div class="cake" aria-label="Birthday cake with three candles">
+    <div class="candles"><i class="candle"></i><i class="candle"></i><i class="candle"></i></div>
+    <div class="tier top"></div><div class="tier"></div>
+  </div>
+  <p id="hint">Close your eyes, wish, then blow. You can also tap the button.</p>
+  <button id="mic">Blow with microphone</button>
+  <button id="tap">Blow out the candles</button>
+</section>
+
+<main id="after">
+  <section>
+    <h2 id="title">Happy 3rd birthday!</h2>
+    <p style="margin-top:35vh">The stars spelled your name. Scroll down for your memories.</p>
+    <button id="again">Play the tune again</button>
+  </section>
+  <section>
+    <h2>Our favourite moments</h2>
+    <div class="wall" id="wall"></div>
+  </section>
+  <section>
+    <h2>Stay magical</h2>
+    <p>May this year bring you big laughs, brave dreams and lots of cake. With love from your uncle, Umar.</p>
+    <button id="more">Send more fireworks</button>
+  </section>
+</main>
+
+<script>
+// EDIT: photo files and captions
+const PHOTOS=[["photos/1.jpg","The biggest giggle"],["photos/2.jpg","Best friends with a kitty"],["photos/3.jpg","Our pink princess"],["photos/4.jpg","Very busy, please wait"]];
+
+const $=id=>document.getElementById(id);
+PHOTOS.forEach(([src,text])=>{
+  const f=document.createElement('figure'),i=new Image(),c=document.createElement('figcaption');
+  i.alt=text;c.textContent=text;i.onerror=()=>f.remove();i.src=src;
+  f.append(i,c);f.onclick=()=>f.classList.toggle('lift');$('wall').append(f);
+});
+
+const cv=$('sky'),x=cv.getContext('2d');let W,H,stars=[],name=[],sparks=[],done=false;
+function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;
+  stars=Array.from({length:90},()=>[Math.random()*W,Math.random()*H,Math.random()*1.6]);
+  if(done)makeName();}
+function makeName(){
+  const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d');
+  g.font=`italic 700 ${Math.min(W/4.5,150)}px "Lobster Two",cursive`;g.textAlign='center';g.fillText('Mubashra',W/2,H*.48);
+  const d=g.getImageData(0,0,W,H).data,step=W<600?4:6,pts=[];
+  for(let py=0;py<H;py+=step)for(let px=0;px<W;px+=step)if(d[(py*W+px)*4+3]>128)pts.push([px,py]);
+  name=pts.map(([tx,ty],i)=>({x:name[i]?.x??Math.random()*W,y:name[i]?.y??Math.random()*H,tx,ty}));
+}
+function burst(){const bx=W*(.15+Math.random()*.7),by=H*(.12+Math.random()*.35),h=Math.random()*360;
+  for(let i=0;i<60;i++){const a=i/60*6.283,s=1+Math.random()*3;sparks.push({x:bx,y:by,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:70,h});}}
+function show(n){for(let i=0;i<n;i++)setTimeout(burst,i*450);}
+function draw(t){
+  x.clearRect(0,0,W,H);x.fillStyle='#fff';
+  stars.forEach(([a,b,r],i)=>{x.globalAlpha=.4+.4*Math.sin(t/600+i);x.fillRect(a,b,r,r);});
+  const fade=Math.max(0,1-scrollY/(H*.7));
+  x.fillStyle='#ffe39a';x.globalAlpha=fade;
+  name.forEach(p=>{p.x+=(p.tx-p.x)*.04;p.y+=(p.ty-p.y)*.04;x.fillRect(p.x,p.y,2.5,2.5);});
+  sparks=sparks.filter(s=>s.l-->0);
+  sparks.forEach(s=>{s.x+=s.vx;s.y+=s.vy;s.vy+=.035;x.globalAlpha=s.l/70;x.fillStyle=`hsl(${s.h} 100% 70%)`;x.fillRect(s.x,s.y,3,3);});
+  x.globalAlpha=1;requestAnimationFrame(draw);
+}
+addEventListener('resize',()=>{if(innerWidth!==W)size();});size();requestAnimationFrame(draw);
+
+let ac;
+function tune(){
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+  const F={G:392,A:440,B:494,C:523,D:587,E:659,F:698,g:784};
+  let t=ac.currentTime+.1;
+  "G.75 G.25 A1 G1 C1 B2 G.75 G.25 A1 G1 D1 C2 G.75 G.25 g1 E1 C1 B1 A2 F.75 F.25 E1 C1 D1 C3".split(' ').forEach(n=>{
+    const d=n.slice(1)*.45,o=ac.createOscillator(),g=ac.createGain();
+    o.type='triangle';o.frequency.value=F[n[0]];
+    g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.25,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);t+=d;});
+}
+
+let stream,micAc;
+function blowOut(){
+  if(done)return;done=true;
+  stream?.getTracks().forEach(t=>t.stop());micAc?.close();
+  document.querySelectorAll('.candle').forEach((c,i)=>setTimeout(()=>c.classList.add('out'),i*150));
+  tune();
+  setTimeout(()=>{$('start').style.display='none';$('after').style.display='block';scrollTo(0,0);
+    document.fonts.load('italic 700 100px "Lobster Two"').finally(()=>{makeName();show(8);});},1500);
+}
+$('tap').onclick=blowOut;
+$('mic').onclick=async()=>{
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+    micAc=new (window.AudioContext||window.webkitAudioContext)();
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(done)return stream.getTracks().forEach(t=>t.stop());
+    const an=micAc.createAnalyser();micAc.createMediaStreamSource(stream).connect(an);
+    const buf=new Uint8Array(an.fftSize);let loud=0;
+    $('hint').textContent='Now blow hard into the microphone!';
+    (function listen(){if(done)return;an.getByteTimeDomainData(buf);
+      const v=Math.sqrt(buf.reduce((s,b)=>s+(b-128)**2,0)/buf.length);
+      loud=v>30?loud+1:0;loud>8?blowOut():requestAnimationFrame(listen);})();
+  }catch(e){$('hint').textContent='The microphone is not available. Tap “Blow out the candles” instead.';}
+};
+$('again').onclick=tune;
+$('more').onclick=()=>show(6);
+</script>
+</body>
+</html>
